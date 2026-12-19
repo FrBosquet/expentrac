@@ -1,5 +1,4 @@
 import { Button, Heading, Section, Text } from 'react-email'
-import { sumMoney } from '@lib/money'
 import { euroFormatter } from '@lib/currency'
 import { unwrapLoan } from '@lib/loan'
 import { type Contract } from '@lib/models'
@@ -10,34 +9,21 @@ export interface DailyEmailProps {
   username: string
   loans: Contract[]
   subs?: Contract[]
-  /** Dynamic subject/preview e.g. "12,50 € today: Vercel, Apple" — set by sendDailyEmail */
-  preview?: string
 }
 
 export default function DailyEmail({
   username = 'Fran Bosquet',
   loans = [],
-  subs = [],
-  preview
+  subs = []
 }: DailyEmailProps) {
   const loansData = loans?.map((loan) => unwrapLoan(loan))
   const subData = subs?.map((subscription) => unwrapSub(subscription))
 
+  // The subject only carries the total, so the inbox preview lists each payment.
   const previewText =
-    preview ??
-    (() => {
-      if (!loansData?.length && !subData?.length)
-        return 'Your payments for today'
-      const total = sumMoney(
-        ...loansData.map((loan) => loan.fee.holder),
-        ...subData.map((sub) => sub.fee.holder)
-      )
-      const names = [
-        ...(loansData?.map((l) => l.name) ?? []),
-        ...(subData?.map((s) => s.name) ?? [])
-      ]
-      return `${euroFormatter.format(total)} today: ${names.join(', ')}`
-    })()
+    [...loansData, ...subData]
+      .map(({ name, fee }) => `${name} ${euroFormatter.format(fee.holder)}`)
+      .join(' · ') || 'Your payments for today'
 
   return (
     <TemplateEmail preview={previewText}>
