@@ -274,10 +274,9 @@ const sendDailyEmail = async (
     ...loansData.map((loan) => loan.fee.holder),
     ...subData.map((sub) => sub.fee.holder)
   )
-  const names = [...loansData.map((l) => l.name), ...subData.map((s) => s.name)]
   const subject =
-    names.length > 0
-      ? `${euroFormatter.format(totalAmount)} today: ${names.join(', ')}`
+    loansData.length + subData.length > 0
+      ? `You are paying ${euroFormatter.format(totalAmount)} today`
       : 'Your payments for today'
 
   return enqueue(
@@ -285,14 +284,7 @@ const sendDailyEmail = async (
       from: 'Fran from Expentrac <info@expentrac.app>',
       to: direction,
       subject,
-      react: (
-        <DailyEmail
-          loans={loans}
-          preview={subject}
-          subs={subs}
-          username={username}
-        />
-      )
+      react: <DailyEmail loans={loans} subs={subs} username={username} />
     },
     db,
     key
