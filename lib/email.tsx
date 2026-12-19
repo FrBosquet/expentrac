@@ -4,6 +4,7 @@ import {
   LoanShareAcceptEmail,
   LoanShareEmail,
   LoanShareRejectEmail,
+  MonthlyEmail,
   SubShareAcceptEmail,
   SubShareEmail,
   SubShareRejectEmail,
@@ -14,6 +15,7 @@ import { euroFormatter } from '@lib/currency'
 import { unwrapLoan } from '@lib/loan'
 import { type Contract } from '@lib/models'
 import { type Prisma, prisma } from '@lib/prisma'
+import type { MonthlySummary } from '@lib/server/monthly-summary'
 import { render } from 'react-email'
 
 import { unwrapSub } from './sub'
@@ -297,6 +299,39 @@ const sendDailyEmail = async (
   )
 }
 
+// MONTHLY
+const sendMonthlyEmail = async (
+  direction: string,
+  username: string,
+  month: string,
+  summary: MonthlySummary,
+  db: Prisma.TransactionClient = prisma,
+  key?: string
+) => {
+  const monthName = new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en', {
+    month: 'long',
+    timeZone: 'UTC'
+  })
+  const subject = `Your ${monthName} summary: ${euroFormatter.format(summary.total)}`
+
+  return enqueue(
+    {
+      from: 'Fran from Expentrac <info@expentrac.app>',
+      to: direction,
+      subject,
+      react: (
+        <MonthlyEmail
+          month={monthName}
+          summary={summary}
+          username={username}
+        />
+      )
+    },
+    db,
+    key
+  )
+}
+
 // SDK
 export const emailSdk = {
   sendWelcome,
@@ -307,5 +342,6 @@ export const emailSdk = {
   sendSubShareAcceptance,
   sendSubShareRejection,
   sendGenericEmail,
-  sendDailyEmail
+  sendDailyEmail,
+  sendMonthlyEmail
 }
