@@ -3,6 +3,7 @@ import { prisma } from '@lib/prisma'
 import { acknowledgeShareInvitations } from './share-notifications'
 import { NOTIFICATION_TYPE, SHARE_STATE } from '@types'
 import { recordInvitations } from './invitations'
+import { queueMonthlyDigests } from './monthly-digest'
 import { deliverOutbox } from './outbox'
 import { createAuthUser } from './auth-user'
 import { assertDatabaseReady } from './schema-state'
@@ -44,6 +45,17 @@ jest.mock('@lib/email', () => ({
           subject: 'Daily fixture',
           html: '<p>Daily</p>'
         }
+      }),
+    sendMonthlyEmail: async (
+      to: string,
+      _name: string,
+      _month: string,
+      summary: { total: number },
+      db: typeof prisma,
+      id: string
+    ) =>
+      db.emailOutbox.create({
+        data: { id, to, subject: String(summary.total), html: '<p>Monthly</p>' }
       }),
     sendGenericEmail: async (
       _to: string,
@@ -309,6 +321,59 @@ suite('isolated database transactions', () => {
       })
     ).not.toBeNull()
     expect(deliverOutbox).not.toHaveBeenCalled()
+  })
+
+  test('monthly digests reach owners and accepted recipients once', async () => {
+    const users = ['owner', 'accepted', 'pending', 'idle'].map((name) => ({
+      id: `monthly-${name}`,
+      name,
+      email: `monthly-${name}@example.test`
+    }))
+    await prisma.user.createMany({ data: users })
+    await prisma.contract.create({
+      data: {
+        userId: 'monthly-owner',
+        name: 'Shared subscription',
+        type: 'SUBSCRIPTION',
+        periods: {
+          create: {
+            from: new Date('2026-01-01'),
+            feeCents: 1001,
+            payday: 5,
+            periodicity: 'MONTHLY'
+          }
+        },
+        shares: {
+          create: [
+            {
+              fromId: 'monthly-owner',
+              toId: 'monthly-accepted',
+              accepted: true
+            },
+            { fromId: 'monthly-owner', toId: 'monthly-pending' }
+          ]
+        }
+      }
+    })
+    await queueMonthlyDigests('2027-01-01')
+    expect(await queueMonthlyDigests('2027-01-01')).toBe(0)
+    const queued = await prisma.emailOutbox.findMany({
+      where: { id: { startsWith: 'monthly/monthly-' } },
+      orderBy: { id: 'asc' },
+      select: { id: true, to: true, subject: true }
+    })
+    expect(queued).toEqual([
+      {
+        id: 'monthly/monthly-accepted/2027-01',
+        to: 'monthly-accepted@example.test',
+        subject: '5'
+      },
+      {
+        id: 'monthly/monthly-owner/2027-01',
+        to: 'monthly-owner@example.test',
+        subject: '5.01'
+      }
+    ])
   })
 
   test('new OAuth users and welcome work commit together without provider delivery', async () => {

@@ -3,11 +3,15 @@ jest.mock('@lib/server/schema-state', () => ({
 }))
 import { notificationSdk } from '@lib/notification'
 import { prisma } from '@lib/prisma'
+import { queueMonthlyDigests } from '@lib/server/monthly-digest'
 
 import { GET } from '../../app/api/notification/cron/route'
 
 jest.mock('@lib/notification', () => ({
   notificationSdk: { create: jest.fn() }
+}))
+jest.mock('@lib/server/monthly-digest', () => ({
+  queueMonthlyDigests: jest.fn(async () => 2)
 }))
 jest.mock('@lib/server/outbox', () => ({
   deliverOutbox: jest.fn(async () => ({ sent: 0, failed: 0, pending: 0 }))
@@ -88,3 +92,21 @@ test('cron excludes work, deduplicates contracts and skips a persisted daily not
     users: 1
   })
 })
+
+test.each([
+  ['2027-01-01T10:00:00Z', 2],
+  ['2027-01-02T10:00:00Z', 0]
+])(
+  'monthly summaries are only queued on the first day: %s',
+  async (now, monthly) => {
+    jest.setSystemTime(new Date(now))
+    ;(prisma.period.findMany as jest.Mock).mockResolvedValue([])
+    const response = await GET(
+      new Request('http://localhost', {
+        headers: { authorization: 'Bearer test-secret' }
+      })
+    )
+    expect(await response.json()).toMatchObject({ monthly })
+    expect(queueMonthlyDigests).toHaveBeenCalledTimes(monthly ? 1 : 0)
+  }
+)

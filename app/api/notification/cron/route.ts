@@ -1,6 +1,7 @@
 import { CONTRACT_TYPE } from '@lib/contract'
 import { notificationSdk } from '@lib/notification'
 import { type Contract, prisma } from '@lib/prisma'
+import { queueMonthlyDigests } from '@lib/server/monthly-digest'
 import { deliverOutbox } from '@lib/server/outbox'
 import { madridDay, paymentDayMatches } from '@lib/server/payment-day'
 import { NOTIFICATION_TYPE } from '@types'
@@ -71,6 +72,7 @@ export const GET = async (req: Request) => {
         throw error
     }
   }
+  const monthly = day.endsWith('-01') ? await queueMonthlyDigests(day) : 0
   const delivery = await deliverOutbox()
   await prisma.notification.deleteMany({
     where: { createdAt: { lt: new Date(Date.now() - 30 * 86_400_000) } }
@@ -78,5 +80,11 @@ export const GET = async (req: Request) => {
   await prisma.invitationEvent.deleteMany({
     where: { createdAt: { lt: new Date(Date.now() - 86_400_000) } }
   })
-  return NextResponse.json({ day, queued, users: users.size, delivery })
+  return NextResponse.json({
+    day,
+    queued,
+    users: users.size,
+    monthly,
+    delivery
+  })
 }

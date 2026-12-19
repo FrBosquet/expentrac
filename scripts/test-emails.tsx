@@ -25,6 +25,53 @@ async function main() {
     subName: 'Fixture subscription',
     subAmount: 12.5,
     message: 'Fixture <script>alert(1)</script>',
+    month: 'January',
+    summary: {
+      subs: [
+        {
+          id: '1',
+          name: 'Fixture subscription',
+          price: 12.5,
+          due: 12.5,
+          isYearly: false
+        },
+        {
+          id: '2',
+          name: 'Fixture annual due',
+          price: 99,
+          due: 99,
+          isYearly: true
+        },
+        {
+          id: '3',
+          name: 'Fixture annual not due',
+          price: 45,
+          due: 0,
+          isYearly: true
+        }
+      ],
+      loans: [
+        {
+          id: '4',
+          name: 'Fixture loan',
+          due: 150,
+          paymentsLeft: 8,
+          startsThisMonth: false,
+          endsThisMonth: false
+        },
+        {
+          id: '5',
+          name: 'Fixture ending loan',
+          due: 80.25,
+          paymentsLeft: 0,
+          startsThisMonth: false,
+          endsThisMonth: true
+        }
+      ],
+      subsTotal: 111.5,
+      loansTotal: 230.25,
+      total: 341.75
+    },
     loans: [],
     subs: [fixture]
   }
