@@ -23,16 +23,18 @@ interface Props {
 }
 
 const getDateString = ({
-  time: { payday, isYearly, currentPaymentDate },
-  payments: { isPaidThisPeriod }
+  time: { isYearly, currentPaymentDate },
+  payments: { isPaidThisPeriod, isCharged }
 }: Subscription) => {
+  if (!isYearly && !isCharged) return 'No charge this month'
+
   const str =
     isYearly && currentPaymentDate
       ? currentPaymentDate.toLocaleDateString('default', {
         month: 'short',
         day: 'numeric'
       })
-      : payday
+      : currentPaymentDate?.getDate()
 
   if (isPaidThisPeriod) {
     return `Paid on the ${str}`
@@ -47,7 +49,7 @@ export const SubItem = ({ sub, activeColumn }: Props) => {
     name,
     startDate,
     providers: { vendor },
-    payments: { isPaidThisPeriod, holderPaid },
+    payments: { isPaidThisPeriod, isCharged, holderPaid },
     fee: { holderMonthly, holderYearly },
     shares: { hasAny, isShared },
     time: { isYearly, paymonth }
@@ -59,7 +61,8 @@ export const SubItem = ({ sub, activeColumn }: Props) => {
 
   const monthsActive = monthBeetween(startDate, new Date())
 
-  const fee = isYearly ? (isPaymonth ? holderYearly : 0) : holderMonthly
+  const fee = isCharged ? (isYearly ? holderYearly : holderMonthly) : 0
+  const isPaid = isPaidThisPeriod && (isYearly || isCharged)
 
   return (
     <Link
@@ -114,7 +117,7 @@ export const SubItem = ({ sub, activeColumn }: Props) => {
       lg:col-start-5 lg:flex lg:text-base
     "
         data-active={activeColumn === COLUMN.FEE}
-        data-paid={isPaidThisPeriod}
+        data-paid={isPaid}
       >
         {isYearly ? (
           <span className="mt-auto text-xs">
@@ -123,7 +126,7 @@ export const SubItem = ({ sub, activeColumn }: Props) => {
           </span>
         ) : null}
         {hasAny ? <ShareIcon shared={isShared} /> : null}
-        {isPaidThisPeriod ? <PaidIcon /> : null}
+        {isPaid ? <PaidIcon /> : null}
         {euroFormatter.format(fee)}
       </p>
     </Link>

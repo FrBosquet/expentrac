@@ -1,5 +1,10 @@
 import { centsToEuros, holderAmount as sharedAmount } from './money'
-import { PERIODICITY, paymentDate } from './dates'
+import {
+  getChargeDate,
+  getMonthPeriod,
+  PERIODICITY,
+  paymentDate
+} from './dates'
 import {
   type Contract,
   type Period,
@@ -58,18 +63,11 @@ const getNextPaymentDate = (period: Period) => {
   }
 }
 
-const startOfDay = (value: Date) => {
-  const date = new Date(value)
-  date.setHours(0, 0, 0, 0)
-  return date
-}
-
-// Charges already due in a period. Both ends are inclusive calendar days.
-const countCharges = (period: RawPeriod, now: Date) => {
-  const from = startOfDay(period.from)
-  const to = period.to ? startOfDay(period.to) : now
+// Charges already due in a period.
+const countCharges = (period: RawPeriod, periods: RawPeriod[], now: Date) => {
+  const from = new Date(period.from)
+  const to = period.to ? new Date(period.to) : now
   const end = to < now ? to : now
-  const isYearly = period.periodicity === PERIODICITY.YEARLY
   let charges = 0
 
   for (
@@ -77,13 +75,13 @@ const countCharges = (period: RawPeriod, now: Date) => {
     month <= end;
     month = new Date(month.getFullYear(), month.getMonth() + 1, 1)
   ) {
-    if (isYearly && month.getMonth() !== (period.paymonth ?? 0)) continue
-    const charge = paymentDate(
+    const charge = getChargeDate(
+      period,
+      periods,
       month.getFullYear(),
-      month.getMonth(),
-      period.payday ?? 1
+      month.getMonth()
     )
-    if (charge >= from && charge <= end) charges++
+    if (charge && charge <= now) charges++
   }
 
   return charges
@@ -120,16 +118,9 @@ export const unwrapSub = (
 
   const isOngoing = activePeriods.length === 1
 
-  // The period happening in the current reference date
-  const referencePeriod: RawPeriod | undefined = periods.find((period) => {
-    // date is between period from and period to
-    const from = new Date(period.from)
-    const to = period.to ? new Date(period.to) : null
-
-    return to
-      ? date.getTime() >= from.getTime() && date.getTime() <= to.getTime()
-      : date.getTime() >= from.getTime()
-  })
+  // The period that applies to the month of the reference date, even if it
+  // starts after that day.
+  const referencePeriod: RawPeriod | undefined = getMonthPeriod(rawSub, date)
 
   const wasOngoing = referencePeriod !== undefined
 
@@ -176,7 +167,7 @@ export const unwrapSub = (
     periods.reduce(
       (total, period) =>
         total +
-        countCharges(period, now) *
+        countCharges(period, periods, now) *
           Math.round(100 * sharedAmount(period.feeCents, rawSub, viewerId)),
       0
     )
@@ -185,12 +176,14 @@ export const unwrapSub = (
   const link = resources.find((r) => r.type === 'LINK')?.url
 
   const isPaidThisMonth = wasOngoing && getIsPaidThisMonth(referencePeriod)
-  const currentMonthPaymentDate = wasOngoing
-    ? getPeriodPaymentDate(referencePeriod, date)
-    : null
+  const chargeDate =
+    referencePeriod &&
+    getChargeDate(referencePeriod, periods, date.getFullYear(), date.getMonth())
+  const isCharged = Boolean(chargeDate)
   const currentPaymentDate = wasOngoing
-    ? getPeriodPaymentDate(referencePeriod, date)
+    ? (chargeDate ?? getPeriodPaymentDate(referencePeriod, date))
     : null
+  const currentMonthPaymentDate = currentPaymentDate
   const isPaidThisPeriod =
     currentPaymentDate && now.getTime() > currentPaymentDate.getTime()
   const nextPaymentDate = wasOngoing
@@ -246,6 +239,7 @@ export const unwrapSub = (
     },
     payments: {
       holderPaid,
+      isCharged,
       isPaidThisMonth,
       isPaidThisPeriod
     },

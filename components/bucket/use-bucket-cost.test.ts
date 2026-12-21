@@ -48,3 +48,36 @@ test.each([
     useCost(month, { ...sub1, contract, viewerId: 'owner' })
   ).toMatchObject({ monthly, annual: 12 })
 })
+
+test.each([
+  ['starts before its payday', { from: '2021-01-10', payday: 15 }, 10, 120],
+  ['starts after its payday', { from: '2021-01-10', payday: 5 }, 10, 120],
+  ['ends after its payday', { to: '2021-01-20', payday: 15 }, 10, 10],
+  ['ends before its payday', { to: '2021-01-10', payday: 15 }, 0, 0]
+])('charges in the first and last month: %s', (_, dates, monthly, annual) => {
+  const {
+    from = '2020-01-01',
+    to = null,
+    payday
+  } = dates as {
+    from?: string
+    to?: string
+    payday: number
+  }
+  const contract = {
+    ...sub1.contract,
+    periods: [
+      {
+        ...sub1.contract.periods[0],
+        from: new Date(from),
+        to: to ? new Date(to) : null,
+        feeCents: 1000,
+        payday
+      }
+    ]
+  }
+  expect(useCost('2021-01-01', { ...sub1, contract })).toMatchObject({
+    monthly,
+    annual
+  })
+})
