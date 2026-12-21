@@ -17,6 +17,45 @@ export function paymentDate(year: number, month: number, payday: number) {
   )
 }
 
+const startOfDay = (value: Date) => {
+  const date = new Date(value)
+  date.setHours(0, 0, 0, 0)
+  return date
+}
+
+// The charge a period makes in a month, or null if there is none. Signing up
+// (or resuming) after that month's payday is itself the first payment, unless
+// an earlier period already charged the month, as when the price changes.
+export const getChargeDate = (
+  period: Period,
+  periods: Period[],
+  year: number,
+  month: number
+): Date | null => {
+  if (
+    period.periodicity === PERIODICITY.YEARLY &&
+    month !== (period.paymonth ?? 0)
+  )
+    return null
+  const from = startOfDay(period.from)
+  const charge = paymentDate(year, month, period.payday ?? 1)
+  if (period.to && charge > startOfDay(period.to)) return null
+  if (charge >= from) return charge
+  if (from.getFullYear() !== year || from.getMonth() !== month) return null
+  const alreadyCharged = periods.some(
+    (other) =>
+      startOfDay(other.from) < from &&
+      getChargeDate(other, periods, year, month) !== null
+  )
+  return alreadyCharged ? null : from
+}
+
+// The period that sets the price of a month: the one charging it, if any.
+export const getMonthPeriod = (contract: Contract, date: Date) =>
+  contract.periods.find((period) =>
+    getChargeDate(period, contract.periods, date.getFullYear(), date.getMonth())
+  ) ?? getOngoingPeriod(contract, date)
+
 export const toHTMLInputFormat = (d: Date) => {
   const date = new Date(d)
   const year = date.getFullYear()

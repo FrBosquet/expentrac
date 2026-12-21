@@ -97,7 +97,7 @@ describe('amount already paid for a subscription', () => {
     expect(paid([yearly])).toBe(36)
     expect(paid([yearly], new Date(2026, 4, 1))).toBe(36)
     expect(paid([{ ...yearly, payday: 22 }])).toBe(18)
-    expect(paid([{ ...yearly, from: new Date(2026, 11, 9) }])).toBe(0)
+    expect(paid([{ ...yearly, from: new Date(2026, 11, 9) }])).toBe(18)
   })
 
   test('monthly fees keep past prices and skip pauses', () => {
@@ -115,7 +115,7 @@ describe('amount already paid for a subscription', () => {
         },
         { from: new Date(2026, 9, 16), feeCents: 1500 }
       ])
-    ).toBe(10 * 2 + 12 * 2 + 15 * 2)
+    ).toBe(10 * 2 + 12 * 2 + 15 * 3)
   })
 
   test('each participant only counts their own part', () => {
@@ -125,5 +125,92 @@ describe('amount already paid for a subscription', () => {
     const period = [{ from: new Date(2026, 10, 1), feeCents: 1001 }]
     expect(paid(period, undefined, contract)).toBe(10.02)
     expect(paid(period, undefined, contract, '2')).toBe(10)
+  })
+})
+
+describe('charge in the selected month', () => {
+  const read = (periods: unknown[], selected = new Date(2026, 11, 1)) => {
+    const { fee, payments } = unwrapSub(
+      { ...baseContract, periods } as unknown as typeof baseContract,
+      selected
+    )
+    return [fee.holderMonthly, payments.isCharged]
+  }
+  const december = {
+    ...basePeriod,
+    from: new Date(2026, 11, 10),
+    feeCents: 2200
+  }
+
+  test('a period starting mid-month applies to that whole month', () => {
+    expect(read([december])).toEqual([22, true])
+    expect(read([{ ...december, payday: 5 }])).toEqual([22, true])
+    expect(read([{ ...december, payday: 5 }], new Date(2027, 0, 1))).toEqual([
+      22,
+      true
+    ])
+    expect(read([december], new Date(2026, 10, 1))).toEqual([0, false])
+  })
+
+  test('a resumed subscription uses its new period', () => {
+    const october = {
+      ...basePeriod,
+      from: new Date(2026, 9, 1),
+      to: new Date(2026, 9, 31),
+      feeCents: 2300
+    }
+    expect(read([october, december])).toEqual([22, true])
+    expect(read([october, december], new Date(2026, 10, 1))).toEqual([0, false])
+  })
+
+  test('the last month is charged only when the payday comes before the end', () => {
+    const ending = {
+      ...basePeriod,
+      from: new Date(2026, 0, 1),
+      to: new Date(2026, 11, 20),
+      feeCents: 900
+    }
+    expect(read([ending])).toEqual([9, true])
+    expect(read([{ ...ending, payday: 25 }])).toEqual([9, false])
+  })
+
+  test('signing up after the payday is the first payment', () => {
+    jest.useFakeTimers().setSystemTime(new Date(2026, 11, 21, 12))
+    const at = (periods: unknown[], selected = new Date(2026, 11, 1)) =>
+      unwrapSub(
+        { ...baseContract, periods } as unknown as typeof baseContract,
+        selected
+      )
+    const late = { ...december, payday: 5 }
+    expect(at([late]).payments.holderPaid).toBe(22)
+    expect(at([late]).payments.isPaidThisPeriod).toBe(true)
+    expect(at([late]).time.currentPaymentDate?.getDate()).toBe(10)
+    const january = at([late], new Date(2027, 0, 1))
+    expect(january.time.currentPaymentDate?.getDate()).toBe(5)
+
+    const yearly = { ...late, paymonth: 11, periodicity: 'YEARLY' }
+    expect(at([yearly]).payments.holderPaid).toBe(22)
+    expect(at([{ ...yearly, paymonth: 3 }]).payments.holderPaid).toBe(0)
+  })
+
+  test('a price change after the payday does not charge the month twice', () => {
+    jest.useFakeTimers().setSystemTime(new Date(2026, 11, 21, 12))
+    const old = {
+      ...basePeriod,
+      from: new Date(2026, 10, 1),
+      to: new Date(2026, 11, 9),
+      feeCents: 1000,
+      payday: 5
+    }
+    const periods = [old, { ...december, payday: 5 }]
+    for (const order of [periods, periods.toReversed()]) {
+      expect(read(order)).toEqual([10, true])
+      expect(read(order, new Date(2027, 0, 1))).toEqual([22, true])
+    }
+    const { payments } = unwrapSub({
+      ...baseContract,
+      periods
+    } as unknown as typeof baseContract)
+    expect(payments.holderPaid).toBe(20)
   })
 })

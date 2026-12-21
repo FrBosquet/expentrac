@@ -1,8 +1,9 @@
 import { centsToEuros, holderAmount as sharedAmount } from '@lib/money'
 import {
   contractMonthsPassed,
+  getChargeDate,
   getContractStatus,
-  getOngoingPeriod,
+  getMonthPeriod,
   PERIODICITY
 } from '@lib/dates'
 import { type Loan } from '@lib/loan'
@@ -46,7 +47,7 @@ export const usePayplan = (
       subs.forEach((sub) => {
         const { contract } = sub
 
-        const refPeriod = getOngoingPeriod(contract, refDate)
+        const refPeriod = getMonthPeriod(contract, refDate)
 
         if (!refPeriod) return
 
@@ -68,21 +69,18 @@ export const usePayplan = (
 
           activeSubs.push(sub)
 
-          let shouldPay = true
-
-          if (starts) {
-            startingSubs.push(sub)
-
-            if (refPeriod.payday! < refDate.getDate()) shouldPay = false
-          }
-          if (ends) {
-            finishingSubs.push(sub)
-
-            if (refPeriod.payday! > refDate.getDate()) shouldPay = false
-          }
+          if (starts) startingSubs.push(sub)
+          if (ends) finishingSubs.push(sub)
           if (updates) updatingSubs.push(sub)
 
-          if (shouldPay) {
+          if (
+            getChargeDate(
+              refPeriod,
+              contract.periods,
+              refDate.getFullYear(),
+              refDate.getMonth()
+            )
+          ) {
             monthlySubPay += refPeriod.feeCents
             monthlySubHolderFee += Math.round(
               100 * sharedAmount(refPeriod.feeCents, contract, sub.viewerId)
