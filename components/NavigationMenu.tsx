@@ -3,6 +3,7 @@
 
 import { cn } from '@lib/utils'
 import {
+  Boxes,
   CircleDollarSign,
   Cog,
   Landmark,
@@ -15,9 +16,11 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { twMerge } from 'tailwind-merge'
 
+import { isContractDrag } from './bucket/drag'
+import { BucketNav } from './bucket/nav'
 import { Footer } from './footer'
 import { Header } from './header'
 import { Logo } from './Logo'
@@ -29,6 +32,7 @@ import { UserMenu } from './user/menu'
 
 const SEPARATOR = 'separator'
 const PUSHER = 'pusher'
+const BUCKETS = 'buckets'
 
 const components = [
   {
@@ -54,6 +58,13 @@ const components = [
   },
   SEPARATOR,
   {
+    title: 'Buckets',
+    href: '/dashboard/buckets',
+    Icon: Boxes
+  },
+  BUCKETS,
+  SEPARATOR,
+  {
     title: 'Providers',
     href: '/dashboard/providers',
     Icon: Landmark
@@ -70,7 +81,30 @@ interface Props {
   children: ReactNode
 }
 
+// The collapsed sidebar only opens on hover, which browsers suspend while dragging.
+const useContractDragging = () => {
+  const [dragging, setDragging] = useState(false)
+
+  useEffect(() => {
+    const start = (event: globalThis.DragEvent) => {
+      setDragging(isContractDrag(event))
+    }
+    const end = () => {
+      setDragging(false)
+    }
+    window.addEventListener('dragstart', start)
+    window.addEventListener('dragend', end)
+    return () => {
+      window.removeEventListener('dragstart', start)
+      window.removeEventListener('dragend', end)
+    }
+  }, [])
+
+  return dragging
+}
+
 const Sidebar = () => {
+  const dragging = useContractDragging()
   const { user, loading } = useUser()
   const pathname = usePathname()
 
@@ -78,9 +112,10 @@ const Sidebar = () => {
     <aside
       className="group fixed z-50 hidden h-screen w-20 flex-col items-center gap-10 overflow-hidden border-r
       bg-card
-      py-10 shadow-xl transition-all hover:w-56 md:flex
+      py-10 shadow-xl transition-all hover:w-56 data-[dragging=true]:w-56 md:flex
       xl:w-56
     "
+      data-dragging={dragging}
     >
       <Logo className="hidden self-start px-6 text-3xl -tracking-widest xl:block">
         expentrac
@@ -97,13 +132,22 @@ const Sidebar = () => {
           {loading ? '...' : user.name}
         </h2>
       </article>
-      <menu className="flex w-full flex-1 flex-col">
+      <menu className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto overflow-x-hidden">
         {components.map((component, index) => {
           if (typeof component === 'string') {
             const key = `component${index}`
 
             if (component === SEPARATOR) {
               return <Separator key={key} />
+            } else if (component === BUCKETS) {
+              return (
+                <BucketNav
+                  key={key}
+                  iconClassName="h-4 w-8 group-hover:w-4 group-data-[dragging=true]:w-4 xl:w-4"
+                  itemClassName="relative flex h-9 w-full shrink-0 items-center gap-2 px-6 text-xs font-medium uppercase transition hover:bg-theme-back hover:text-expentrac-800 dark:hover:text-expentrac group-hover:pl-12 group-data-[dragging=true]:pl-12 xl:pl-12"
+                  labelClassName="opacity-0 group-hover:opacity-100 group-data-[dragging=true]:opacity-100 xl:opacity-100"
+                />
+              )
             } else {
               return <div key={key} className="flex-1" />
             }
@@ -117,7 +161,7 @@ const Sidebar = () => {
               key={title}
               aria-disabled={isSelected}
               className={twMerge(
-                'relative px-6 h-12 transition font-semibold text-sm uppercase hover:text-expentrac-800 hover:bg-theme-back dark:hover:text-expentrac flex items-center gap-2',
+                'relative px-6 h-12 shrink-0 transition font-semibold text-sm uppercase hover:text-expentrac-800 hover:bg-theme-back dark:hover:text-expentrac flex items-center gap-2',
                 isSelected &&
                 'bg-theme-back text-expentrac-800 dark:text-expentrac-300 pointer-events-none'
               )}
@@ -194,15 +238,25 @@ const MobileNavigation = () => {
         </Button>
       </menu>
       <aside
-        className="pointer-events-auto fixed bottom-20 left-0 top-0 flex w-screen flex-col justify-end bg-theme-bottom transition-all data-[closed=true]:left-[100vw]"
+        className="pointer-events-auto fixed bottom-20 left-0 top-0 flex w-screen flex-col overflow-y-auto bg-theme-bottom transition-all data-[closed=true]:left-[100vw]"
         data-closed={isClosed}
       >
+        <div className="mt-auto" />
         {components.map((component, index) => {
           if (typeof component === 'string') {
             const key = `component${index}`
 
             if (component === SEPARATOR) {
               return <Separator key={key} />
+            } else if (component === BUCKETS) {
+              return (
+                <BucketNav
+                  key={key}
+                  itemClassName="relative flex w-full shrink-0 items-center gap-4 py-3 pl-[4.5rem] pr-6 text-sm font-medium uppercase transition"
+                  iconClassName="size-4"
+                  onNavigate={close}
+                />
+              )
             } else {
               return null
             }

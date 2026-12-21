@@ -58,6 +58,37 @@ const getNextPaymentDate = (period: Period) => {
   }
 }
 
+const startOfDay = (value: Date) => {
+  const date = new Date(value)
+  date.setHours(0, 0, 0, 0)
+  return date
+}
+
+// Charges already due in a period. Both ends are inclusive calendar days.
+const countCharges = (period: RawPeriod, now: Date) => {
+  const from = startOfDay(period.from)
+  const to = period.to ? startOfDay(period.to) : now
+  const end = to < now ? to : now
+  const isYearly = period.periodicity === PERIODICITY.YEARLY
+  let charges = 0
+
+  for (
+    let month = new Date(from.getFullYear(), from.getMonth(), 1);
+    month <= end;
+    month = new Date(month.getFullYear(), month.getMonth() + 1, 1)
+  ) {
+    if (isYearly && month.getMonth() !== (period.paymonth ?? 0)) continue
+    const charge = paymentDate(
+      month.getFullYear(),
+      month.getMonth(),
+      period.payday ?? 1
+    )
+    if (charge >= from && charge <= end) charges++
+  }
+
+  return charges
+}
+
 export const unwrapSub = (
   rawSub: Contract,
   date = new Date(),
@@ -140,6 +171,17 @@ export const unwrapSub = (
     ? sharedAmount(Math.round(yearlyFee * 100), rawSub, viewerId)
     : centsToEuros(Math.round(monthlyHolderFee * 100) * 12)
 
+  // Each period keeps its own price, so past price changes and pauses count as they were.
+  const holderPaid = centsToEuros(
+    periods.reduce(
+      (total, period) =>
+        total +
+        countCharges(period, now) *
+          Math.round(100 * sharedAmount(period.feeCents, rawSub, viewerId)),
+      0
+    )
+  )
+
   const link = resources.find((r) => r.type === 'LINK')?.url
 
   const isPaidThisMonth = wasOngoing && getIsPaidThisMonth(referencePeriod)
@@ -203,6 +245,7 @@ export const unwrapSub = (
       holderYearly: yearlyHolderFee
     },
     payments: {
+      holderPaid,
       isPaidThisMonth,
       isPaidThisPeriod
     },

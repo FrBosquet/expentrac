@@ -59,6 +59,7 @@ model User {
   sharesSent         Share[]             @relation("SharesSent")
   sharesReceived     Share[]             @relation("SharesReceived")
   invitationEvents   InvitationEvent[]
+  buckets            Bucket[]
 }
 
 model VerificationToken {
@@ -70,20 +71,46 @@ model VerificationToken {
 }
 
 model Contract {
-  createdAt DateTime              @default(now())
-  updatedAt DateTime              @updatedAt
-  id        String                @id @default(cuid())
-  userId    String
-  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  type      String
-  feeCents  Int?                  @map("fee")
-  periods   Period[]
-  shares    Share[]
-  providers ProvidersOnContract[]
-  resources Resource[]
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  id          String                @id @default(cuid())
+  userId      String
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  type        String
+  feeCents    Int?                  @map("fee")
+  periods     Period[]
+  shares      Share[]
+  providers   ProvidersOnContract[]
+  resources   Resource[]
+  bucketItems BucketItem[]
 
   @@index([userId, name, id])
+}
+
+// A user's private grouping of the loans and subscriptions they can see. A
+// contract may sit in several buckets.
+model Bucket {
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  items     BucketItem[]
+
+  @@unique([userId, name])
+}
+
+model BucketItem {
+  createdAt  DateTime @default(now())
+  bucketId   String
+  bucket     Bucket   @relation(fields: [bucketId], references: [id], onDelete: Cascade)
+  contractId String
+  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@id([bucketId, contractId])
+  @@index([contractId])
 }
 
 model Resource {

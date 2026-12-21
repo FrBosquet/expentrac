@@ -1,5 +1,6 @@
 import {
   type Account as PAccount,
+  type Bucket as PBucket,
   type Contract as PContract,
   type Loan as PLoan,
   type Period as PPeriod,
@@ -49,4 +50,8 @@ export type ProviderOnContract = RawProvidersOnContract & {
 
 export type Provider = RawProvider & {
   providersOnContracts?: ProviderOnContract[]
+}
+
+export type Bucket = PBucket & {
+  items: Array<{ contractId: string }>
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { dragContract } from '@components/bucket/drag'
 import { ProviderLogo } from '@components/provider/ProviderLogo'
 import { getAssetData, type UnwrappedContract } from '@lib/asset'
 import { euroFormatter } from '@lib/currency'
@@ -26,6 +27,7 @@ export const Asset = ({ contract, past, withDate }: Props) => {
       key={id}
       className="grid grid-cols-[auto_1fr_auto] grid-rows-[auto_auto] gap-x-2 hover:opacity-80"
       href={getLinkHref(contract)}
+      onDragStart={dragContract(id)}
     >
       <ProviderLogo
         className="row-span-2 size-8 self-center"

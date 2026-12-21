@@ -17,7 +17,7 @@ export default async function Layout({
 }) {
   const data = await getServerSession(authOptions)
   if (!hasUser(data)) redirect('/')
-  const state = await prefetchDashboard(['notifications'])
+  const state = await prefetchDashboard(['notifications', 'buckets'])
   return (
     <StoreProvider session={data}>
       <PrivateHydration state={state}>
