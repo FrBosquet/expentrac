@@ -3,7 +3,7 @@ import { useDate } from '@components/date/context'
 import { Tooltip } from '@components/Tooltip'
 import { Card, CardContent, CardHeader, CardTitle } from '@components/ui/card'
 import { euroFormatter } from '@lib/currency'
-import { isInSameMont } from '@lib/dates'
+import { getCharges } from '@lib/dates'
 import { type Subscription } from '@lib/sub'
 
 interface Props {
@@ -18,53 +18,15 @@ const today = new Date()
 export const SubPayplan = ({ sub, className }: Props) => {
   const { date } = useDate()
 
-  const payplan: Array<{ date: Date; amount: number }> = new Array(12)
-    .fill(null)
-    .reduce((acc, _, index) => {
-      const step = new Date(date)
-      step.setMonth(step.getMonth() + index - 10)
-
-      const periods = sub.periods.all
-
-      const activePeriod = periods.find((period) => {
-        const from = new Date(period.from)
-
-        if (!period.to) {
-          return from < step
-        }
-
-        const to = new Date(period.to)
-
-        return from < step && to > step
-      })
-
-      if (!activePeriod) return acc
-
-      if (activePeriod.payday) {
-        step.setDate(activePeriod.payday)
-      }
-
-      const to = activePeriod.to ? new Date(activePeriod.to) : null
-      let amount = centsToEuros(activePeriod.feeCents)
-
-      // If ends this month and before payday, just set amoun to 0
-      if (
-        to &&
-        activePeriod.payday &&
-        isInSameMont(to, step) &&
-        to.getDate() < activePeriod.payday
-      ) {
-        amount = 0
-      }
-
-      return [
-        ...acc,
-        {
-          date: step,
-          amount
-        }
-      ]
-    }, [])
+  // Ten months back and one ahead, listing only the months with a charge.
+  const payplan = getCharges(
+    sub.periods.all,
+    new Date(date.getFullYear(), date.getMonth() - 10, 1),
+    12
+  ).map(({ date, period }) => ({
+    date,
+    amount: centsToEuros(period.feeCents)
+  }))
 
   return (
     <Card className={className}>
