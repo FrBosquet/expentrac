@@ -1,7 +1,15 @@
+import { getServerSession } from 'next-auth'
 import { notificationSdk } from '@lib/notification'
 import { prisma } from '@lib/prisma'
 import { acknowledgeShareInvitations } from './share-notifications'
 import { NOTIFICATION_TYPE, SHARE_STATE } from '@types'
+import {
+  assignBucket,
+  createBucket,
+  deleteBucket,
+  readBuckets,
+  renameBucket
+} from './buckets'
 import { recordInvitations } from './invitations'
 import { queueMonthlyDigests } from './monthly-digest'
 import { deliverOutbox } from './outbox'
@@ -9,6 +17,7 @@ import { createAuthUser } from './auth-user'
 import { assertDatabaseReady } from './schema-state'
 
 jest.mock('@lib/auth', () => ({ authOptions: {} }))
+jest.mock('next-auth', () => ({ getServerSession: jest.fn() }))
 
 let failRender = false
 jest.mock('@lib/server/outbox', () => ({ deliverOutbox: jest.fn() }))
@@ -434,5 +443,89 @@ suite('isolated database transactions', () => {
       })
     ).toBeNull()
     await expect(assertDatabaseReady()).resolves.toBeUndefined()
+  })
+
+  test('buckets are private and only hold expenses their user can see', async () => {
+    const as = (id: string) =>
+      jest.mocked(getServerSession).mockResolvedValue({ user: { id } })
+    const body = (value: unknown) =>
+      new Request('http://localhost/', {
+        method: 'POST',
+        body: JSON.stringify(value)
+      })
+    await prisma.user.createMany({
+      data: [{ id: 'bucket-owner' }, { id: 'bucket-guest' }]
+    })
+    await prisma.contract.createMany({
+      data: [
+        { id: 'bucket-loan', type: 'LOAN' },
+        { id: 'bucket-sub', type: 'SUBSCRIPTION' },
+        { id: 'bucket-work', type: 'WORK' }
+      ].map((data) => ({ ...data, name: data.id, userId: 'bucket-owner' }))
+    })
+    await prisma.share.create({
+      data: {
+        id: 'bucket-share',
+        contractId: 'bucket-loan',
+        fromId: 'bucket-owner',
+        toId: 'bucket-guest'
+      }
+    })
+
+    as('bucket-owner')
+    const domains = await createBucket(body({ name: ' Domains ' }))
+    const home = await createBucket(body({ name: 'Home' }))
+    expect(domains).toMatchObject({ name: 'Domains', items: [] })
+    await expect(createBucket(body({ name: 'Home' }))).rejects.toMatchObject({
+      status: 409
+    })
+    await expect(
+      renameBucket(body({ name: 'Home' }), domains.id)
+    ).rejects.toMatchObject({ status: 409 })
+    await expect(
+      assignBucket(body({ contractId: 'bucket-work', bucketId: home.id }))
+    ).rejects.toMatchObject({ status: 404 })
+
+    // Assigning to another bucket moves the contract.
+    for (const bucketId of [domains.id, home.id])
+      await assignBucket(body({ contractId: 'bucket-loan', bucketId }))
+    await assignBucket(body({ contractId: 'bucket-sub', bucketId: home.id }))
+    const [first, second] = await readBuckets()
+    expect(first.items).toEqual([])
+    expect(second.items).toHaveLength(2)
+    await assignBucket(body({ contractId: 'bucket-sub', bucketId: null }))
+    expect((await readBuckets())[1].items).toEqual([
+      { contractId: 'bucket-loan' }
+    ])
+
+    as('bucket-guest')
+    expect(await readBuckets()).toEqual([])
+    const mine = await createBucket(body({ name: 'Home' }))
+    await expect(
+      assignBucket(body({ contractId: 'bucket-loan', bucketId: mine.id }))
+    ).rejects.toMatchObject({ status: 404 })
+    const setAccepted = (accepted: boolean) =>
+      prisma.share.update({ where: { id: 'bucket-share' }, data: { accepted } })
+    await setAccepted(true)
+    await assignBucket(body({ contractId: 'bucket-loan', bucketId: mine.id }))
+    await expect(
+      assignBucket(body({ contractId: 'bucket-loan', bucketId: home.id }))
+    ).rejects.toMatchObject({ status: 404 })
+    await expect(
+      renameBucket(body({ name: 'Taken' }), home.id)
+    ).rejects.toMatchObject({ code: 'P2025' })
+    await expect(deleteBucket(body({}), home.id)).rejects.toMatchObject({
+      code: 'P2025'
+    })
+    expect((await readBuckets())[0].items).toHaveLength(1)
+    await setAccepted(false)
+    expect((await readBuckets())[0].items).toEqual([])
+
+    as('bucket-owner')
+    expect((await readBuckets())[1].items).toHaveLength(1)
+    await deleteBucket(body({}), home.id)
+    expect(await prisma.contract.count({ where: { id: 'bucket-loan' } })).toBe(
+      1
+    )
   })
 })

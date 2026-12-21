@@ -2,6 +2,7 @@
 import { PageSkeleton } from '@components/dashboard/skeletons'
 
 import { ButtonLink } from '@components/button-link'
+import { BucketSelect } from '@components/bucket/select'
 import { useLoan } from '@components/loan/context'
 import { LoanPayplan } from '@components/loan/dashboard/payplan'
 import { LoanDelete } from '@components/loan/delete'
@@ -29,7 +30,7 @@ export default function Page() {
   return (
     <>
       <h1 className="col-span-2 pb-4 text-5xl lg:col-span-4">{loan.name}</h1>
-      <menu className="flex gap-2 pb-6">
+      <menu className="col-span-2 flex flex-wrap gap-2 pb-6 lg:col-span-4">
         <ButtonLink href="/dashboard/loans">
           <PinLeftIcon /> Back{' '}
         </ButtonLink>
@@ -57,6 +58,7 @@ export default function Page() {
             </article>
           }
         />
+        <BucketSelect contractId={loan.id} />
       </menu>
       <LoanDetailContent className="col-span-2 lg:col-span-4" loan={loan} />
       <Separator className="col-span-2 lg:col-span-4" />

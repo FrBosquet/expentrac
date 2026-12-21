@@ -1,4 +1,5 @@
 import {
+  type Bucket,
   type Contract,
   type Notification,
   type ProfileUser,
@@ -62,4 +63,16 @@ export function providerRelation(value: unknown): ProviderOnContract {
 }
 export function user(value: unknown): ProfileUser {
   return record(value) as ProfileUser
+}
+export function bucket(value: unknown): Bucket {
+  const data = record(value)
+  if (
+    typeof data.name !== 'string' ||
+    !Array.isArray(data.items) ||
+    !data.items.every(
+      (item) => isObject(item) && typeof item.contractId === 'string'
+    )
+  )
+    throw new Error('Invalid bucket')
+  return data as Bucket
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { dragContract } from '@components/bucket/drag'
 import { useDate } from '@components/date/context'
 import { ProviderLogo } from '@components/provider/ProviderLogo'
 import { PaidIcon, ShareIcon } from '@components/state-icon'
@@ -61,6 +62,7 @@ export const LoanFee = ({ loan, activeColumn }: Props) => {
       key={id}
       className="grid grid-cols-[auto_1fr_auto] grid-rows-[auto_auto] gap-x-2 rounded-md p-1 hover:bg-theme-back lg:grid-cols-[auto_1fr_1fr_1fr_1fr]"
       href={`/dashboard/loans/${id}`}
+      onDragStart={dragContract(id)}
     >
       <ProviderLogo
         className="row-span-2 size-8 self-center"

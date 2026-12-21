@@ -9,6 +9,7 @@ import { requireUser } from './api'
 import { readProfile } from './reads'
 
 jest.mock('./api', () => ({ requireUser: jest.fn() }))
+jest.mock('./buckets', () => ({ readBuckets: jest.fn() }))
 jest.mock('./reads', () => ({
   readAll: jest.fn((reader) => reader()),
   readContracts: jest.fn(),

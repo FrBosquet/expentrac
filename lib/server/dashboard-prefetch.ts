@@ -4,6 +4,7 @@ import { dehydrate } from '@tanstack/react-query'
 import { safeDto } from '@lib/dto'
 import { createQueryClient, keys } from '@lib/query-policy'
 import { requireUser } from './api'
+import { readBuckets } from './buckets'
 import {
   readAll,
   readContracts,
@@ -15,6 +16,7 @@ import {
 } from './reads'
 
 const readers = {
+  buckets: () => readAll(readBuckets),
   contracts: () => readAll(readContracts),
   shares: () => readAll(readShares),
   notifications: () => readAll(readNotifications),

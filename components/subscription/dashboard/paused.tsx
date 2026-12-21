@@ -1,3 +1,4 @@
+import { dragContract } from '@components/bucket/drag'
 import { ProviderLogo } from '@components/provider/ProviderLogo'
 import { Card, CardContent, CardHeader, CardTitle } from '@components/ui/card'
 import Link from 'next/link'
@@ -24,6 +25,7 @@ export const PausedSubs = ({ className }: Props) => {
                 key={sub.id}
                 className="flex flex-col items-center hover:text-expentrac-800"
                 href={`/dashboard/subscriptions/${sub.id}`}
+                onDragStart={dragContract(sub.id)}
               >
                 <ProviderLogo provider={sub.providers.vendor} />
                 <p>{sub.name}</p>

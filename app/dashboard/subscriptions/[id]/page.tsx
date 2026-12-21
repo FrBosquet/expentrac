@@ -2,6 +2,7 @@
 import { PageSkeleton } from '@components/dashboard/skeletons'
 
 import { ButtonLink } from '@components/button-link'
+import { BucketSelect } from '@components/bucket/select'
 import { ProviderLogo } from '@components/provider/ProviderLogo'
 import { useSub } from '@components/subscription/context'
 import { SubPayplan } from '@components/subscription/dashboard/payplan'
@@ -41,7 +42,7 @@ export default function Page() {
         {sub.name}
         {isInactive && <span className="text-gray-500">(Paused)</span>}
       </h1>
-      <menu className="col-span-2 flex gap-2 overflow-x-auto pb-6 xl:col-span-4">
+      <menu className="col-span-2 flex flex-wrap gap-2 pb-6 xl:col-span-4">
         <ButtonLink href="/dashboard/subscriptions">
           <PinLeftIcon /> Back{' '}
         </ButtonLink>
@@ -73,6 +74,7 @@ export default function Page() {
             <Trash size={12} /> Delete
           </article>
         </SubDelete>
+        <BucketSelect contractId={sub.id} />
       </menu>
       <SubDetailContent className="col-span-2 xl:col-span-4" sub={sub} />
       <SubPayplan className="col-span-2 mt-4" sub={sub} />

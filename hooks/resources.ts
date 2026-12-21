@@ -7,6 +7,7 @@ import {
 } from '@components/subscription/actions'
 import { type LoanFormData } from '@lib/loan'
 import { type SubFormData } from '@lib/sub'
+import { bucketSdk } from '@sdk/bucket'
 import { contractSdk } from '@sdk/contract'
 import { profileSdk } from '@sdk/profile'
 import { workContractSdk } from '@sdk/work-contract'
@@ -99,6 +100,15 @@ export function useProviderCatalog() {
   })
   return { ...queryState(query), providers: query.data ?? empty }
 }
+export function useBuckets() {
+  const id = useQueryScope()
+  const query = useQuery({
+    queryKey: keys.resource(id, 'buckets'),
+    queryFn: ({ signal }) => bucketSdk.get(signal),
+    enabled: !!id
+  })
+  return { ...queryState(query), buckets: query.data ?? empty }
+}
 const contractResources = [
   'contracts',
   'shares',
@@ -165,3 +175,23 @@ export const useProviderWrite = () => useWrite(providerSdk.add, ['providers'])
 export const useProfileWrite = () => useWrite(profileSdk.update, ['profile'])
 export const useWorkWrite = () =>
   useWrite(workContractSdk.create, contractResources)
+export function useBucketWrites() {
+  const resources = ['buckets']
+  const create = useWrite(bucketSdk.create, resources)
+  const rename = useWrite(
+    ({ id, name }: { id: string; name: string }) => bucketSdk.rename(id, name),
+    resources
+  )
+  const remove = useWrite(bucketSdk.delete, resources)
+  const assign = useWrite(
+    ({
+      contractId,
+      bucketId
+    }: {
+      contractId: string
+      bucketId: string | null
+    }) => bucketSdk.assign(contractId, bucketId),
+    resources
+  )
+  return { create, rename, remove, assign }
+}
