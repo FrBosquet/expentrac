@@ -1,4 +1,4 @@
-import { paymentDate } from './dates'
+import { getCharges, paymentDate } from './dates'
 import { unwrapLoan } from './loan'
 import { unwrapSub } from './sub'
 import { baseContract, basePeriod } from './mocks'
@@ -212,5 +212,56 @@ describe('charge in the selected month', () => {
       periods
     } as unknown as typeof baseContract)
     expect(payments.holderPaid).toBe(20)
+  })
+})
+
+describe('payment history', () => {
+  const list = (periods: unknown[]) =>
+    getCharges(
+      periods as Parameters<typeof getCharges>[0],
+      new Date(2026, 1, 1),
+      12
+    ).map(({ date, period }) => [
+      date.getMonth() + 1,
+      date.getDate(),
+      period.feeCents
+    ])
+
+  test('a yearly plan lists one charge a year', () => {
+    const yearly = {
+      ...basePeriod,
+      from: new Date(2025, 0, 1),
+      feeCents: 6000,
+      payday: 8,
+      paymonth: 1,
+      periodicity: 'YEARLY'
+    }
+    expect(list([yearly])).toEqual([[2, 8, 6000]])
+  })
+
+  test('a monthly plan follows price changes, pauses and short months', () => {
+    expect(
+      list([
+        {
+          ...basePeriod,
+          from: new Date(2025, 0, 1),
+          to: new Date(2026, 2, 31),
+          feeCents: 1000,
+          payday: 31
+        },
+        {
+          ...basePeriod,
+          from: new Date(2026, 10, 20),
+          feeCents: 1200,
+          payday: 5
+        }
+      ])
+    ).toEqual([
+      [2, 28, 1000],
+      [3, 31, 1000],
+      [11, 20, 1200],
+      [12, 5, 1200],
+      [1, 5, 1200]
+    ])
   })
 })

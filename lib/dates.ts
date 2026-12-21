@@ -50,6 +50,21 @@ export const getChargeDate = (
   return alreadyCharged ? null : from
 }
 
+// Every charge in the given number of months, starting at the month of `from`.
+export const getCharges = (periods: Period[], from: Date, months: number) =>
+  Array.from({ length: months }, (_, index) => {
+    const month = new Date(from.getFullYear(), from.getMonth() + index, 1)
+    return periods.flatMap((period) => {
+      const date = getChargeDate(
+        period,
+        periods,
+        month.getFullYear(),
+        month.getMonth()
+      )
+      return date ? [{ date, period }] : []
+    })
+  }).flat()
+
 // The period that sets the price of a month: the one charging it, if any.
 export const getMonthPeriod = (contract: Contract, date: Date) =>
   contract.periods.find((period) =>
