@@ -1,14 +1,14 @@
 'use client'
 
+import { Button } from '@components/ui/button'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@components/ui/select'
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger
+} from '@components/ui/dropdown-menu'
 import { useBuckets, useBucketWrites } from '@hooks/resources'
-import { SELECT_OPTIONS } from '@types'
+import { ChevronDown } from 'lucide-react'
 
 // Keyboard and touch counterpart of dropping a contract on the sidebar.
 export const BucketSelect = ({ contractId }: { contractId: string }) => {
@@ -17,35 +17,47 @@ export const BucketSelect = ({ contractId }: { contractId: string }) => {
 
   if (!buckets.length) return null
 
-  const current = buckets.find((bucket) =>
+  const isIn = (bucket: (typeof buckets)[number]) =>
     bucket.items.some((item) => item.contractId === contractId)
-  )
+  const selected = buckets.filter(isIn)
+  const label =
+    selected.length > 1
+      ? `${selected.length} buckets`
+      : (selected[0]?.name ?? 'No bucket')
 
   return (
-    <Select
-      disabled={assign.isPending}
-      value={current?.id ?? SELECT_OPTIONS.NONE}
-      onValueChange={(value) => {
-        assign.mutate({
-          contractId,
-          bucketId: value === SELECT_OPTIONS.NONE ? null : value
-        })
-      }}
-    >
-      <SelectTrigger
-        aria-label="Bucket"
-        className="h-auto w-40 shrink-0 gap-2 p-2 text-xs [&>span]:truncate"
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          aria-label={`Buckets: ${label}`}
+          className="h-auto w-40 shrink-0 justify-between gap-2 p-2 text-xs"
+          title={selected.map(({ name }) => name).join(', ') || undefined}
+          variant="outline"
+        >
+          <span className="truncate">{label}</span>
+          <ChevronDown className="shrink-0 opacity-50" size={16} />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        className="max-h-72 w-56 overflow-y-auto"
       >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={SELECT_OPTIONS.NONE}>No bucket</SelectItem>
-        {buckets.map(({ id, name }) => (
-          <SelectItem key={id} value={id}>
-            {name}
-          </SelectItem>
+        {buckets.map((bucket) => (
+          <DropdownMenuCheckboxItem
+            key={bucket.id}
+            checked={isIn(bucket)}
+            onCheckedChange={(assigned) => {
+              assign.mutate({ contractId, bucketId: bucket.id, assigned })
+            }}
+            // Stay open so several buckets can be ticked in one go.
+            onSelect={(event) => {
+              event.preventDefault()
+            }}
+          >
+            <span className="truncate">{bucket.name}</span>
+          </DropdownMenuCheckboxItem>
         ))}
-      </SelectContent>
-    </Select>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

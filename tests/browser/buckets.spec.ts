@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('group expenses by dragging, move them from the detail page and delete the bucket', async ({
+test('group expenses by dragging, file them in several from the detail page and delete the bucket', async ({
   page,
   context
 }, testInfo) => {
@@ -49,12 +49,16 @@ test('group expenses by dragging, move them from the detail page and delete the 
   await page.screenshot({ path: testInfo.outputPath('bucket.png') })
 
   await page.goto('/dashboard/subscriptions/browser-sub')
-  await page.getByRole('combobox', { name: 'Bucket' }).click()
-  await page.getByRole('option', { name: 'Furniture' }).click()
-  await expect(page.getByRole('combobox', { name: 'Bucket' })).toHaveText(
-    'Furniture'
-  )
+  const picker = page.getByRole('button', { name: 'Buckets' })
+  await picker.click()
+  for (const name of ['Furniture', 'Streaming']) {
+    const option = page.getByRole('menuitemcheckbox', { name })
+    await option.click()
+    await expect(option).toBeChecked()
+  }
   await page.screenshot({ path: testInfo.outputPath('detail.png') })
+  await page.keyboard.press('Escape')
+  await expect(picker).toHaveText('2 buckets')
   await furniture.click()
   const sub = page.getByRole('link', { name: /Fixture streaming/ })
   await expect(sub).toBeVisible()
@@ -85,7 +89,10 @@ test('group expenses by dragging, move them from the detail page and delete the 
   await page.waitForURL('**/dashboard/buckets')
   await expect(furniture).toHaveCount(0)
   await page.goto('/dashboard/subscriptions/browser-sub')
-  await expect(page.getByRole('combobox', { name: 'Bucket' })).toHaveText(
-    'No bucket'
-  )
+  // Deleting one bucket leaves the other assignment in place.
+  await expect(picker).toHaveText('Streaming')
+  await picker.click()
+  await page.getByRole('menuitemcheckbox', { name: 'Streaming' }).click()
+  await page.keyboard.press('Escape')
+  await expect(picker).toHaveText('No bucket')
 })

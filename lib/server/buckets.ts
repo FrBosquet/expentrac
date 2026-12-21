@@ -79,31 +79,32 @@ export async function deleteBucket(req: Request, id: string) {
   })
 }
 
+// Adds the contract to a bucket or takes it out; its other buckets are unaffected.
 export async function assignBucket(req: Request) {
   const userId = await requireUser(req)
   const body = await jsonObject(req)
   const contractId = identifier(body.contractId)
-  if (body.bucketId === null) {
-    await prisma.bucketItem.deleteMany({ where: { userId, contractId } })
-    return { contractId, bucketId: null }
-  }
   const bucketId = identifier(body.bucketId)
-  const [bucket, contract] = await Promise.all([
-    prisma.bucket.findFirst({
-      where: { id: bucketId, userId },
-      select: { id: true }
-    }),
-    prisma.contract.findFirst({
-      where: { id: contractId, ...visibleExpense(userId) },
-      select: { id: true }
-    })
-  ])
-  if (!bucket) throw new ApiError(404, 'Bucket not found')
-  if (!contract) throw new ApiError(404, 'Loan or subscription not found')
-  return prisma.bucketItem.upsert({
-    where: { userId_contractId: { userId, contractId } },
-    create: { userId, contractId, bucketId },
-    update: { bucketId },
-    select: { contractId: true, bucketId: true }
+  if (typeof body.assigned !== 'boolean')
+    throw new ApiError(400, 'Invalid assigned')
+  const bucket = await prisma.bucket.findFirst({
+    where: { id: bucketId, userId },
+    select: { id: true }
   })
+  if (!bucket) throw new ApiError(404, 'Bucket not found')
+  if (!body.assigned) {
+    await prisma.bucketItem.deleteMany({ where: { bucketId, contractId } })
+    return { contractId, bucketId, assigned: false }
+  }
+  const contract = await prisma.contract.findFirst({
+    where: { id: contractId, ...visibleExpense(userId) },
+    select: { id: true }
+  })
+  if (!contract) throw new ApiError(404, 'Loan or subscription not found')
+  await prisma.bucketItem.upsert({
+    where: { bucketId_contractId: { bucketId, contractId } },
+    create: { bucketId, contractId },
+    update: {}
+  })
+  return { contractId, bucketId, assigned: true }
 }

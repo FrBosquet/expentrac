@@ -183,15 +183,6 @@ export function useBucketWrites() {
     resources
   )
   const remove = useWrite(bucketSdk.delete, resources)
-  const assign = useWrite(
-    ({
-      contractId,
-      bucketId
-    }: {
-      contractId: string
-      bucketId: string | null
-    }) => bucketSdk.assign(contractId, bucketId),
-    resources
-  )
+  const assign = useWrite(bucketSdk.assign, resources)
   return { create, rename, remove, assign }
 }

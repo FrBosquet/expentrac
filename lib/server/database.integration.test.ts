@@ -483,33 +483,59 @@ suite('isolated database transactions', () => {
       renameBucket(body({ name: 'Home' }), domains.id)
     ).rejects.toMatchObject({ status: 409 })
     await expect(
-      assignBucket(body({ contractId: 'bucket-work', bucketId: home.id }))
+      assignBucket(
+        body({ contractId: 'bucket-work', bucketId: home.id, assigned: true })
+      )
     ).rejects.toMatchObject({ status: 404 })
 
-    // Assigning to another bucket moves the contract.
-    for (const bucketId of [domains.id, home.id])
-      await assignBucket(body({ contractId: 'bucket-loan', bucketId }))
-    await assignBucket(body({ contractId: 'bucket-sub', bucketId: home.id }))
+    // A contract can sit in several buckets, and repeating an assignment is harmless.
+    for (const bucketId of [domains.id, home.id, home.id])
+      await assignBucket(
+        body({ contractId: 'bucket-loan', bucketId, assigned: true })
+      )
+    await assignBucket(
+      body({ contractId: 'bucket-sub', bucketId: home.id, assigned: true })
+    )
     const [first, second] = await readBuckets()
-    expect(first.items).toEqual([])
+    expect(first.items).toEqual([{ contractId: 'bucket-loan' }])
     expect(second.items).toHaveLength(2)
-    await assignBucket(body({ contractId: 'bucket-sub', bucketId: null }))
-    expect((await readBuckets())[1].items).toEqual([
-      { contractId: 'bucket-loan' }
+    await assignBucket(
+      body({ contractId: 'bucket-sub', bucketId: home.id, assigned: false })
+    )
+    await assignBucket(
+      body({ contractId: 'bucket-loan', bucketId: domains.id, assigned: false })
+    )
+    expect((await readBuckets()).map((bucket) => bucket.items)).toEqual([
+      [],
+      [{ contractId: 'bucket-loan' }]
     ])
+    await expect(
+      assignBucket(body({ contractId: 'bucket-loan', bucketId: home.id }))
+    ).rejects.toMatchObject({ status: 400 })
 
     as('bucket-guest')
     expect(await readBuckets()).toEqual([])
     const mine = await createBucket(body({ name: 'Home' }))
     await expect(
-      assignBucket(body({ contractId: 'bucket-loan', bucketId: mine.id }))
+      assignBucket(
+        body({ contractId: 'bucket-loan', bucketId: mine.id, assigned: true })
+      )
     ).rejects.toMatchObject({ status: 404 })
     const setAccepted = (accepted: boolean) =>
       prisma.share.update({ where: { id: 'bucket-share' }, data: { accepted } })
     await setAccepted(true)
-    await assignBucket(body({ contractId: 'bucket-loan', bucketId: mine.id }))
+    await assignBucket(
+      body({ contractId: 'bucket-loan', bucketId: mine.id, assigned: true })
+    )
     await expect(
-      assignBucket(body({ contractId: 'bucket-loan', bucketId: home.id }))
+      assignBucket(
+        body({ contractId: 'bucket-loan', bucketId: home.id, assigned: true })
+      )
+    ).rejects.toMatchObject({ status: 404 })
+    await expect(
+      assignBucket(
+        body({ contractId: 'bucket-loan', bucketId: home.id, assigned: false })
+      )
     ).rejects.toMatchObject({ status: 404 })
     await expect(
       renameBucket(body({ name: 'Taken' }), home.id)

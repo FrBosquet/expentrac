@@ -37,7 +37,7 @@ export default function Page() {
         </BucketForm>
         <BucketDelete bucket={bucket} />
       </menu>
-      <BucketContents loans={loans} subs={subs} />
+      <BucketContents bucketId={bucket.id} loans={loans} subs={subs} />
     </>
   )
 }

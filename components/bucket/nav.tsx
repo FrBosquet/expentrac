@@ -45,7 +45,7 @@ const BucketLink = ({
     const contractId = event.dataTransfer.getData(CONTRACT_DRAG_TYPE)
     if (bucket.items.some((item) => item.contractId === contractId)) return
     assign.mutate(
-      { contractId, bucketId: bucket.id },
+      { contractId, bucketId: bucket.id, assigned: true },
       { onSuccess: () => toast.success(`Added to ${bucket.name}`) }
     )
   }

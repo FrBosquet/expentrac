@@ -1,6 +1,12 @@
 import { bucket } from './decode'
 import { allPages, isObject, request } from './http'
 
+interface Assignment {
+  contractId: string
+  bucketId: string
+  assigned: boolean
+}
+
 const path = (id: string) => `bucket/${encodeURIComponent(id)}`
 
 export const bucketSdk = {
@@ -23,15 +29,14 @@ export const bucketSdk = {
         throw new Error('Invalid deletion')
       return { id: value.id }
     }),
-  // A null bucket takes the contract out of whichever bucket holds it.
-  assign: (contractId: string, bucketId: string | null) =>
+  assign: (body: Assignment) =>
     request(
       'bucket/assignment',
-      { method: 'PUT', body: JSON.stringify({ contractId, bucketId }) },
+      { method: 'PUT', body: JSON.stringify(body) },
       (value) => {
-        if (!isObject(value) || value.contractId !== contractId)
+        if (!isObject(value) || value.assigned !== body.assigned)
           throw new Error('Invalid assignment')
-        return { contractId, bucketId }
+        return body
       }
     )
 }

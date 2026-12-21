@@ -21,9 +21,11 @@ import { type ReactNode } from 'react'
 import { monthLabel, useBucketCost } from './use-bucket-cost'
 
 const Row = ({
+  bucketId,
   contract: { id, name },
   children
 }: {
+  bucketId: string
   contract: { id: string; name: string }
   children: ReactNode
 }) => {
@@ -38,7 +40,7 @@ const Row = ({
         disabled={assign.isPending}
         variant="ghost"
         onClick={() => {
-          assign.mutate({ contractId: id, bucketId: null })
+          assign.mutate({ contractId: id, bucketId, assigned: false })
         }}
       >
         <X size={14} />
@@ -65,9 +67,11 @@ const Section = ({
 )
 
 export const BucketContents = ({
+  bucketId,
   loans,
   subs
 }: {
+  bucketId: string
   loans: Loan[]
   subs: Subscription[]
 }) => {
@@ -113,7 +117,7 @@ export const BucketContents = ({
       {loans.length > 0 && (
         <Section title="Loans">
           {loans.map((loan) => (
-            <Row key={loan.id} contract={loan}>
+            <Row key={loan.id} bucketId={bucketId} contract={loan}>
               <LoanFee activeColumn={LOAN_COLUMN.FEE} loan={loan} />
             </Row>
           ))}
@@ -122,7 +126,7 @@ export const BucketContents = ({
       {subs.length > 0 && (
         <Section title="Subscriptions">
           {subs.map((sub) => (
-            <Row key={sub.id} contract={sub}>
+            <Row key={sub.id} bucketId={bucketId} contract={sub}>
               <SubItem activeColumn={SUB_COLUMN.FEE} sub={sub} />
             </Row>
           ))}
