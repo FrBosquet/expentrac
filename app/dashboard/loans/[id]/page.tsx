@@ -8,6 +8,7 @@ import { LoanPayplan } from '@components/loan/dashboard/payplan'
 import { LoanDelete } from '@components/loan/delete'
 import { LoanDetailContent } from '@components/loan/detail'
 import { LoanEdit } from '@components/loan/edit'
+import { ChangeFromText } from '@components/text-entry/change'
 import { Separator } from '@components/ui/separator'
 import { PinLeftIcon } from '@radix-ui/react-icons'
 import { Edit, Link, Trash } from 'lucide-react'
@@ -47,6 +48,7 @@ export default function Page() {
             </article>
           }
         />
+        <ChangeFromText contract={loan} />
         <LoanDelete
           loan={loan}
           sideEffect={async () => {

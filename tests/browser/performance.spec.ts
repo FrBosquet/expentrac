@@ -31,7 +31,8 @@ test('record synthetic route delivery and avoid unrelated relation queries on pr
     })
     await page.goto(`http://127.0.0.1:3100${route}`)
     if (route === '/dashboard')
-      await expect(page.getByLabel('Expense forecast')).toBeVisible()
+      // While the page streams in, a second copy can exist for an instant.
+      await expect(page.getByLabel('Expense forecast').last()).toBeVisible()
     else await expect(page.getByRole('heading').first()).toBeVisible()
     await page.waitForLoadState('networkidle')
     const delivery = await page.evaluate(() => {

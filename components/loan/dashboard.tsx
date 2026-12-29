@@ -1,5 +1,7 @@
 'use client'
 
+import { AddFromText } from '@components/text-entry/add'
+
 import { LoanAdd } from './add'
 import { useLoans } from './context'
 import { LoanSummary } from './dashboard/summary'
@@ -23,6 +25,7 @@ export const LoanDashboard = () => {
         Track your first loan by clicking in the button below
       </p>
       <LoanAdd />
+      <AddFromText />
     </section>
   )
 }

@@ -22,6 +22,7 @@ import { FieldSet, LegacyFormField, Root, SubmitButton } from '../Form'
 
 interface Props {
   loan?: Loan
+  draft?: Partial<LoanFormData>
   onSubmit: FormEventHandler<HTMLFormElement>
   disabled?: boolean
 }
@@ -38,9 +39,16 @@ const getFormData = (loan: Loan): LoanFormData => ({
   link: loan.resources.link ?? ''
 })
 
-export const LoanForm = ({ loan, onSubmit, disabled = false }: Props) => {
+export const LoanForm = ({
+  loan,
+  draft,
+  onSubmit,
+  disabled = false
+}: Props) => {
   const [formState, setFormState] = useState<Partial<LoanFormData>>(
-    loan ? getFormData(loan) : { startDate: toHTMLInputFormat(new Date()) }
+    loan
+      ? getFormData(loan)
+      : { startDate: toHTMLInputFormat(new Date()), ...draft }
   )
 
   const [sharedWith, setSharedWith] = useState<PublicUser[]>(
@@ -80,14 +88,14 @@ export const LoanForm = ({ loan, onSubmit, disabled = false }: Props) => {
       <FieldSet disabled={disabled}>
         <LegacyFormField
           required
-          defaultValue={loan?.name}
+          defaultValue={loan?.name ?? draft?.name}
           label="Name"
           name="name"
         />
         <LegacyFormField
           required
           className="text-right"
-          defaultValue={loan?.fee.monthly}
+          defaultValue={loan?.fee.monthly ?? draft?.fee}
           label="Fee"
           name="fee"
           step="0.01"
@@ -99,7 +107,7 @@ export const LoanForm = ({ loan, onSubmit, disabled = false }: Props) => {
         <LegacyFormField
           required
           className="text-right"
-          defaultValue={loan?.fee.initial ?? 0}
+          defaultValue={loan?.fee.initial ?? draft?.initial ?? 0}
           label="Initial"
           name="initial"
           step="0.01"
@@ -116,7 +124,7 @@ export const LoanForm = ({ loan, onSubmit, disabled = false }: Props) => {
             </Label>
             <ProviderInput
               required
-              defaultValue={loan?.providers.vendor?.id}
+              defaultValue={loan?.providers.vendor?.id ?? draft?.vendorId}
               name="vendorId"
             />
           </span>
@@ -127,7 +135,7 @@ export const LoanForm = ({ loan, onSubmit, disabled = false }: Props) => {
             </Label>
             <ProviderInput
               required
-              defaultValue={loan?.providers.platform?.id}
+              defaultValue={loan?.providers.platform?.id ?? draft?.platformId}
               name="platformId"
             />
           </span>
@@ -138,7 +146,7 @@ export const LoanForm = ({ loan, onSubmit, disabled = false }: Props) => {
             </Label>
             <ProviderInput
               required
-              defaultValue={loan?.providers.lender?.id}
+              defaultValue={loan?.providers.lender?.id ?? draft?.lenderId}
               name="lenderId"
             />
           </span>
@@ -165,7 +173,9 @@ export const LoanForm = ({ loan, onSubmit, disabled = false }: Props) => {
             </Label>
             <Input
               required
-              defaultValue={loan ? toHTMLInputFormat(loan.endDate) : undefined}
+              defaultValue={
+                loan ? toHTMLInputFormat(loan.endDate) : draft?.endDate
+              }
               id="endDate"
               name="endDate"
               type="date"

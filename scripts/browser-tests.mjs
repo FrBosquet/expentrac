@@ -115,7 +115,11 @@ const env = {
   GOOGLE_CLIENT_ID: 'browser-test',
   GOOGLE_CLIENT_SECRET: 'browser-test',
   NEXT_PUBLIC_BASE_URL: '/api',
-  RESEND_KEY: ''
+  RESEND_KEY: '',
+  // Shows the text entry; the specs answer for it and no model is ever called.
+  TEXT_ENTRY_MODEL: 'test/none',
+  AI_GATEWAY_API_KEY: '',
+  VERCEL_OIDC_TOKEN: ''
 }
 const server = spawn(
   process.execPath,

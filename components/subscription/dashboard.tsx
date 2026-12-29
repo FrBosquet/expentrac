@@ -1,5 +1,6 @@
 'use client'
 
+import { AddFromText } from '@components/text-entry/add'
 import { DateSelector } from '@components/date/selector'
 
 import { SubscriptionAdd } from './add'
@@ -28,6 +29,7 @@ export const SubsDashboard = () => {
         Track your first subscription by clicking in the button below
       </p>
       <SubscriptionAdd />
+      <AddFromText />
     </section>
   )
 }
