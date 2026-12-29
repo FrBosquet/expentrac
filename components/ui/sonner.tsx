@@ -1,6 +1,6 @@
 'use client'
 
-import { useDarkMode } from '@components/dark-mode'
+import { useDarkMode } from '@store/dark-mode'
 import { Toaster as Sonner } from 'sonner'
 
 type ToasterProps = React.ComponentProps<typeof Sonner>

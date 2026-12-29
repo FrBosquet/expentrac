@@ -1,7 +1,7 @@
 import './globals.css'
 
 import { RootProvider } from '@components/Provider'
-import { DarkModeProvider } from '@components/root-provider'
+import { RootBody } from '@components/root-body'
 import type { Metadata } from 'next'
 import NextTopLoader from 'nextjs-toploader'
 
@@ -18,12 +18,12 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <DarkModeProvider>
+      <RootBody>
         <RootProvider>
           <NextTopLoader color="#2dff87" showSpinner={false} />
           {children}
         </RootProvider>
-      </DarkModeProvider>
+      </RootBody>
     </html>
   )
 }
