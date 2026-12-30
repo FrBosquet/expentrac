@@ -212,16 +212,44 @@ test('forecast renders, keyboard tooltip works, and month controls update UI sta
   expect(errors).toEqual([])
 })
 
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`the browser keeps the page the server sent (${colorScheme})`, async ({
+    page
+  }) => {
+    await page.emulateMedia({ colorScheme })
+    await page.addInitScript(() => {
+      const state = window as unknown as { sent?: Element }
+      new MutationObserver(() => {
+        state.sent ??= document.querySelector('aside') ?? undefined
+      }).observe(document, { childList: true, subtree: true })
+    })
+    for (const route of ['/dashboard', '/dashboard/profile']) {
+      await page.goto(route)
+      await page.waitForLoadState('networkidle')
+      // React replaces the element when it renders the page again from scratch.
+      expect(
+        await page.evaluate(
+          () => (window as unknown as { sent?: Element }).sent?.isConnected
+        )
+      ).toBe(true)
+      await expect(page.locator('body')).toHaveClass(
+        colorScheme === 'dark' ? /\bdark\b/ : /^(?!.*\bdark\b)/
+      )
+    }
+  })
+
 test('themes persist and dashboard/dialog fit mobile screens', async ({
   page
 }, testInfo) => {
+  await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/dashboard')
   await expect(
     page.getByLabel('Expense forecast').filter({ visible: true })
   ).toBeVisible()
   const body = page.locator('body')
-  const light = page.getByRole('button', { name: 'Switch to light theme' })
-  if (await light.isVisible()) await light.click()
+  // The server always sends the dark theme, so this button means the page is ready.
+  const dark = page.getByRole('button', { name: 'Switch to dark theme' })
+  await expect(dark).toBeVisible()
   await expect(body).not.toHaveClass(/dark/)
   await expect(body).toHaveCSS('background-color', 'rgb(226, 232, 240)')
   await page.screenshot({
@@ -229,7 +257,7 @@ test('themes persist and dashboard/dialog fit mobile screens', async ({
     fullPage: true,
     animations: 'disabled'
   })
-  await page.getByRole('button', { name: 'Switch to dark theme' }).click()
+  await dark.click()
   await expect(body).toHaveClass(/dark/)
   await expect(body).toHaveCSS('background-color', 'rgb(15, 23, 42)')
   await page.reload()
