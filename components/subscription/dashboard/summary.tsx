@@ -1,5 +1,6 @@
 'use client'
 
+import { AddFromText } from '@components/text-entry/add'
 import { useDate } from '@components/date/context'
 import { Button } from '@components/ui/button'
 import {
@@ -105,7 +106,8 @@ export const SubscriptionSummary = ({ className }: Props) => {
             </p>
           </div>
         )}
-        <footer className="flex justify-end pt-8">
+        <footer className="flex flex-wrap justify-end gap-2 pt-8">
+          <AddFromText />
           <SubscriptionAdd />
         </footer>
       </CardContent>

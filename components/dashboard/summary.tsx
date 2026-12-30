@@ -3,6 +3,7 @@ import { useDate } from '@components/date/context'
 import { useLoans } from '@components/loan/context'
 import { useMonthPayplan } from '@components/payplan/use-month-payplan'
 import { useSubs } from '@components/subscription/context'
+import { AnythingFromText } from '@components/text-entry/anything'
 import { Tooltip } from '@components/Tooltip'
 import {
   Card,
@@ -208,8 +209,9 @@ export const Summary = ({ className }: Props) => {
           </CardTitle>
           <CardDescription>Whats going on with your money?</CardDescription>
         </CardHeader>
-        <CardContent className="relative z-20">
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-5">
+        <CardContent className="relative z-20 flex flex-col gap-8">
+          <AnythingFromText className="-mt-4 max-w-2xl" />
+          <div className="hidden gap-2 md:grid md:grid-cols-4 xl:grid-cols-5">
             <Cards className="hidden md:block" />
           </div>
         </CardContent>

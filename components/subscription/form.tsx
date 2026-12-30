@@ -9,7 +9,7 @@ import { Separator } from '@components/ui/separator'
 import { Switch } from '@components/ui/switch'
 import { UserSearch } from '@components/UserSearch'
 import { type PublicUser } from '@lib/models'
-import { type Subscription } from '@lib/sub'
+import { type SubFormData, type Subscription } from '@lib/sub'
 import { Trash } from 'lucide-react'
 import { type FormEventHandler, useState } from 'react'
 
@@ -17,28 +17,36 @@ import { FieldSet, LegacyFormField, Root, SubmitButton } from '../Form'
 
 interface Props {
   sub?: Subscription
+  draft?: Partial<SubFormData>
   onSubmit: FormEventHandler<HTMLFormElement>
   disabled?: boolean
 }
 
 export const SubscriptionFormPeriodicity = ({
-  sub
+  sub,
+  draft
 }: {
   sub?: Subscription
+  draft?: Partial<SubFormData>
 }) => {
-  const [isYearly, setIsYearly] = useState(sub?.time.isYearly)
+  const defaultYearly = sub?.time.isYearly ?? draft?.yearly === 'on'
+  const [isYearly, setIsYearly] = useState(defaultYearly)
 
   const handleChangeYearly = (newValue: boolean) => {
     setIsYearly(newValue)
   }
 
-  const defaultPayday = sub?.time.payday ?? new Date().getDate()
+  const defaultPayday =
+    sub?.time.payday ?? Number(draft?.payday ?? new Date().getDate())
+  const defaultPaymonth =
+    sub?.time.paymonth ??
+    (draft?.paymonth === undefined ? undefined : Number(draft.paymonth))
 
   return (
     <>
       <section className="col-span-2 flex items-center justify-end gap-2">
         <Switch
-          defaultChecked={sub?.time.isYearly}
+          defaultChecked={defaultYearly}
           id="yearly"
           name="yearly"
           onCheckedChange={handleChangeYearly}
@@ -57,7 +65,7 @@ export const SubscriptionFormPeriodicity = ({
             <MonthSelect
               required
               className="w-auto min-w-32"
-              defaultValue={sub?.time.paymonth}
+              defaultValue={defaultPaymonth}
               name="paymonth"
             />
           </div>
@@ -92,6 +100,7 @@ export const SubscriptionFormPeriodicity = ({
 
 export const SubscriptionForm = ({
   sub,
+  draft,
   onSubmit,
   disabled = false
 }: Props) => {
@@ -107,14 +116,14 @@ export const SubscriptionForm = ({
     ? sub.time.isYearly
       ? sub.fee.yearly.toFixed(2)
       : sub.fee.monthly.toFixed(2)
-    : ''
+    : (draft?.fee ?? '')
 
   return (
     <Root onSubmit={onSubmit}>
       <FieldSet disabled={disabled}>
         <LegacyFormField
           required
-          defaultValue={sub?.name}
+          defaultValue={sub?.name ?? draft?.name}
           label="Name"
           name="name"
         />
@@ -137,7 +146,7 @@ export const SubscriptionForm = ({
             </Label>
             <ProviderInput
               required
-              defaultValue={sub?.providers.vendor?.id}
+              defaultValue={sub?.providers.vendor?.id ?? draft?.vendorId}
               name="vendorId"
             />
           </span>
@@ -148,13 +157,13 @@ export const SubscriptionForm = ({
             </Label>
             <ProviderInput
               required
-              defaultValue={sub?.providers.platform?.id}
+              defaultValue={sub?.providers.platform?.id ?? draft?.platformId}
               name="platformId"
             />
           </span>
         </section>
 
-        <SubscriptionFormPeriodicity sub={sub} />
+        <SubscriptionFormPeriodicity draft={draft} sub={sub} />
 
         <Separator className="col-span-2" />
         <LegacyFormField

@@ -1,6 +1,8 @@
 import { PrivateHydration } from '@components/dashboard/private-hydration'
 import { prefetchDashboard } from '@lib/server/dashboard-prefetch'
+import { textEntryEnabled } from '@lib/server/text-entry-model'
 import { DashboardLayout } from '@components/NavigationMenu'
+import { TextEntryProvider } from '@components/text-entry/context'
 import { Toaster } from '@components/ui/sonner'
 import { TooltipProvider } from '@components/ui/tooltip'
 import { authOptions } from '@lib/auth'
@@ -22,10 +24,12 @@ export default async function Layout({
     <StoreProvider session={data}>
       <PrivateHydration state={state}>
         <TooltipProvider delayDuration={75}>
-          <DashboardLayout>
-            <Toaster />
-            {children}
-          </DashboardLayout>
+          <TextEntryProvider value={textEntryEnabled()}>
+            <DashboardLayout>
+              <Toaster />
+              {children}
+            </DashboardLayout>
+          </TextEntryProvider>
         </TooltipProvider>
       </PrivateHydration>
     </StoreProvider>

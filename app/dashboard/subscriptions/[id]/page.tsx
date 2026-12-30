@@ -13,6 +13,7 @@ import { SubEdit } from '@components/subscription/edit'
 import { SubPause } from '@components/subscription/pause'
 import { SubResume } from '@components/subscription/resume'
 import { SubUpdatePrice } from '@components/subscription/update-price'
+import { ChangeFromText } from '@components/text-entry/change'
 import { PinLeftIcon } from '@radix-ui/react-icons'
 import { CalendarCheck2, Edit, Link, Pause, Trash } from 'lucide-react'
 import { useParams } from 'next/navigation'
@@ -69,6 +70,7 @@ export default function Page() {
           <SubResume sub={sub} />
         )}
         {isActive && <SubUpdatePrice sub={sub} />}
+        {isActive && <ChangeFromText contract={sub} />}
         <SubDelete afterDeleteUrl="/dashboard/subscriptions" sub={sub}>
           <article className="flex items-center gap-2 text-xs">
             <Trash size={12} /> Delete

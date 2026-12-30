@@ -18,6 +18,7 @@ import { providerSdk } from '@sdk/provider'
 import { providerOnContractSdk } from '@sdk/provider-on-contract'
 import { shareSdk } from '@sdk/share'
 import { subscriptionSdk } from '@sdk/subscription'
+import { textEntrySdk } from '@sdk/text-entry'
 import { useQueryScope } from '@store'
 import {
   queryOptions,
@@ -175,6 +176,14 @@ export const useProviderWrite = () => useWrite(providerSdk.add, ['providers'])
 export const useProfileWrite = () => useWrite(profileSdk.update, ['profile'])
 export const useWorkWrite = () =>
   useWrite(workContractSdk.create, contractResources)
+// Reading a text writes nothing, so there is nothing to invalidate. The dialogs
+// show the error next to the text.
+export const useTextReading = () =>
+  useMutation({ mutationFn: textEntrySdk.read })
+export const useTextDraft = () =>
+  useMutation({ mutationFn: textEntrySdk.draft })
+export const useTextProposal = () =>
+  useMutation({ mutationFn: textEntrySdk.propose })
 export function useBucketWrites() {
   const resources = ['buckets']
   const create = useWrite(bucketSdk.create, resources)
